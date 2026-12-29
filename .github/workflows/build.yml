@@ -36,8 +36,21 @@ jobs:
         with:
           gradle-version: '8.10.2'
 
-      - name: Build release APK (R8 shrunk, debug-signed)
-        run: gradle assembleRelease --no-daemon --stacktrace
+      - name: Build release APK (signed with docfaizal-release.p12)
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            KS_FILE="$RUNNER_TEMP/release.p12"
+            echo "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > "$KS_FILE"
+            KEY_ALIAS="$(keytool -list -keystore "$KS_FILE" -storetype PKCS12 -storepass "$KEYSTORE_PASSWORD" | awk -F',' '/PrivateKeyEntry/{print $1; exit}')"
+            echo "Found PrivateKeyEntry alias: $KEY_ALIAS"
+            export KEYSTORE_FILE="$KS_FILE"
+            export KEY_ALIAS
+          fi
+          gradle assembleRelease --no-daemon --stacktrace
+          rm -f "$RUNNER_TEMP/release.p12"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
