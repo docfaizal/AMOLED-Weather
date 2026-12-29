@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">AMOLED Weather</string>
+    <string name="widget_label">AMOLED Weather (4×2)</string>
+</resources>
